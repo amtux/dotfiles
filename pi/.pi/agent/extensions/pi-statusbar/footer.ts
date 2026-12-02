@@ -3,6 +3,7 @@ import type { ExtensionContext, ReadonlyFooterDataProvider, Theme } from '@earen
 import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
 
 const compact = (n: number) => n < 1000 ? `${n}` : n < 10000 ? `${(n / 1000).toFixed(1)}k` : n < 1e6 ? `${Math.round(n / 1000)}k` : `${(n / 1e6).toFixed(1)}M`;
+const spinner = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 const singleLine = (s: string) => s.replace(/[\r\n\t]/g, ' ').replace(/ +/g, ' ').trim();
 
 /** Right-align a group without wrapping; trim the left group first on small terminals. */
@@ -14,7 +15,7 @@ function alignRow(left: string, right: string, width: number): string {
   return fittedLeft + ' '.repeat(Math.max(0, width - visibleWidth(fittedLeft) - rightWidth)) + fittedRight;
 }
 
-/** Path/performance on row one; usage/model on row two. */
+/** Path/tasks/performance on row one; usage/model on row two. */
 export function createFooter(
   ctx: ExtensionContext, theme: Theme, data: ReadonlyFooterDataProvider,
   speed: () => string, requestRender: () => void,
@@ -23,9 +24,16 @@ export function createFooter(
   let totals = { cacheRead: 0, cacheWrite: 0, cost: 0 };
   let hitRate: number | undefined;
   const unsubscribe = data.onBranchChange(requestRender);
+  let frame = 0;
+  let spinTimer: ReturnType<typeof setInterval> | undefined;
+  function stopSpinner() {
+    clearInterval(spinTimer);
+    spinTimer = undefined;
+    frame = 0;
+  }
   return {
     invalidate() { cacheKey = ''; },
-    dispose: unsubscribe,
+    dispose() { stopSpinner(); unsubscribe(); },
     render(width: number): string[] {
       const entries = ctx.sessionManager.getEntries();
       const key = `${ctx.sessionManager.getLeafId()}:${entries.length}`;
@@ -66,11 +74,28 @@ export function createFooter(
       const model = ctx.model;
       const level = model?.reasoning ? ctx.thinkingLevel : 'off';
       const modelDetails = theme.fg('dim', `${model ? `(${model.provider}) ${model.id}` : 'no-model'} · ${level}`);
+      const extensionStatuses = data.getExtensionStatuses();
+      const tasks = singleLine(extensionStatuses.get('pi-tasks') ?? '');
+      const performance = speed();
+      if (!tasks) stopSpinner();
+      else if (!spinTimer) {
+        spinTimer = setInterval(() => {
+          frame = (frame + 1) % spinner.length;
+          requestRender();
+        }, 100);
+        spinTimer.unref();
+      }
+      const taskLabel = tasks ? theme.fg('warning', `${spinner[frame]} ${tasks}`) : '';
+      const right = taskLabel && performance
+        ? visibleWidth(taskLabel) + visibleWidth(performance) + 3 <= width
+          ? `${taskLabel}   ${performance}` : taskLabel
+        : taskLabel || performance;
       const lines = [
-        alignRow(theme.fg('dim', singleLine(cwd)), speed(), width),
+        alignRow(theme.fg('dim', singleLine(cwd)), right, width),
         alignRow(theme.fg('dim', parts.join(' ')), modelDetails, width),
       ];
-      const statuses = [...data.getExtensionStatuses()].sort(([a], [b]) => a.localeCompare(b)).map(([, text]) => singleLine(text));
+      const statuses = [...extensionStatuses].filter(([key]) => key !== 'pi-tasks')
+        .sort(([a], [b]) => a.localeCompare(b)).map(([, text]) => singleLine(text));
       if (statuses.length) lines.push(truncateToWidth(statuses.join(' '), width, ''));
       return lines;
     },

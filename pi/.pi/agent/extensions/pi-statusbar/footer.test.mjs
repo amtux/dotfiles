@@ -20,7 +20,7 @@ const { createFooter } = await jiti.import(new URL('./footer.ts', import.meta.ur
 const { default: extension } = await jiti.import(new URL('./index.ts', import.meta.url).pathname);
 const { visibleWidth } = await import(pathToFileURL(require.resolve('@earendil-works/pi-tui')));
 
-function fixture() {
+function fixture(requestRender = () => {}) {
   const entries = [{ type: 'message', message: { role: 'assistant', usage: {
     input: 100, output: 50, cacheRead: 900, cacheWrite: 0, cost: { total: 0.123 },
   } } }];
@@ -32,11 +32,12 @@ function fixture() {
     getContextUsage: () => ({ tokens: 1000, contextWindow: 100000, percent: 1 }),
   };
   let unsubscribe = false;
-  const footer = createFooter(ctx, { fg: (_color, text) => text }, {
+  const colors = new Map();
+  const footer = createFooter(ctx, { fg: (color, text) => { colors.set(text, color); return text; } }, {
     getGitBranch: () => 'main', getExtensionStatuses: () => statuses,
     onBranchChange: () => () => { unsubscribe = true; },
-  }, () => '42.0 tok/s · 1.2s', () => {});
-  return { footer, ctx, entries, statuses, unsubscribed: () => unsubscribe };
+  }, () => '42.0 tok/s · 1.2s', requestRender);
+  return { footer, ctx, entries, statuses, colors, unsubscribed: () => unsubscribe };
 }
 
 test('speed and latency are right-aligned on the path row, model stays on usage row', () => {
@@ -70,6 +71,31 @@ test('narrow and wide terminal widths never overflow or add rows', () => {
     assert.equal(lines.length, 2);
     assert.ok(lines.every(line => visibleWidth(line) <= width), `width ${width}`);
   }
+});
+
+test('background tasks animate in theme yellow on the first row', async t => {
+  let redraws = 0;
+  const { footer, statuses, colors } = fixture(() => redraws++);
+  t.after(() => footer.dispose());
+  statuses.set('pi-tasks', '2 tasks');
+  const initial = footer.render(180)[0].match(/([\u2800-\u28ff] 2 tasks)/)?.[1];
+  assert.ok(initial);
+  assert.equal(colors.get(initial), 'warning');
+  for (const width of [12, 85, 180]) {
+    const lines = footer.render(width);
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /2 tasks/);
+    assert.ok(visibleWidth(lines[0]) <= width);
+    if (width > 12) assert.ok(lines[0].endsWith('42.0 tok/s · 1.2s'));
+  }
+  for (let i = 0; i < 100 && !redraws; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.ok(redraws > 0);
+  assert.ok(!footer.render(180)[0].includes(initial));
+  statuses.delete('pi-tasks');
+  assert.doesNotMatch(footer.render(180)[0], /2 tasks/);
+  const count = redraws;
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(redraws, count);
 });
 
 test('unrelated extension statuses remain visible and are sanitized', () => {
