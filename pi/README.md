@@ -1,6 +1,6 @@
-# Pi extensions and themes
+# Pi instructions, extensions, and themes
 
-Only extension/theme source, tests, and documentation belong in this package. Skills are in the separate `agent-skills` package. Pi credentials, model configuration, settings, instructions, sessions, caches, and temporary files stay machine-local.
+This package shares `AGENTS.md` and extension/theme source, tests, and documentation. Skills are in the separate `agent-skills` package. Pi credentials, model configuration, settings, sessions, caches, and temporary files stay machine-local.
 
 ## Install
 
@@ -19,6 +19,7 @@ Run `/reload` in an existing Pi session. Select a Tokyo Night theme through `/se
 
 ## Contents
 
+- `AGENTS.md`: shared workflow preferences, including the Herdr pane layout.
 - `extensions/exit-alias.ts`: `/exit` alias.
 - `extensions/pi-statusbar/`: footer and token-speed display.
 - `extensions/pi-usage/`: on-demand OpenAI subscription usage using the local Pi login. No credentials are stored here.

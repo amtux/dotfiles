@@ -12,10 +12,11 @@ fish/.config/fish/fish_variables
 git/.config/git/config.local
 git/.config/git/config.work
 
-# Pi: allow only public extension/theme resources, never agent state
+# Pi: allow shared instructions and extension/theme resources, never agent state
 /pi/.pi/*
 !/pi/.pi/agent/
 /pi/.pi/agent/*
+!/pi/.pi/agent/AGENTS.md
 !/pi/.pi/agent/extensions/
 !/pi/.pi/agent/themes/
 /pi/**/node_modules/
