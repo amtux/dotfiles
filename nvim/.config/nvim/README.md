@@ -151,9 +151,10 @@ Prefix is `gs` (so `s` is free for flash).
 | `<leader>mb` (visual) | Wrap selection in `**bold**` |
 | `<leader>mi` (visual) | Wrap selection in `_italic_` |
 | `<leader>mc` (visual) | Wrap selection in `` `code` `` |
+| `<leader>mr` | Toggle table rendering |
 | `j` / `k` | Move by visible (wrapped) line |
 
-Markdown buffers also enable: conceal (hide `**`/`_`/`` ` `` markers, reveal on cursor line), word-wrap with break-indent, spellcheck, list-marker continuation on Enter / `o`, and treesitter folding by heading. Images render inline via snacks.image. Mermaid code fences remain plain code; an explicit Markdown image query in the Snacks config disables diagram rendering.
+Markdown buffers also enable: tables drawn with box-drawing borders and aligned columns via render-markdown.nvim (tables only, everything else disabled; cursor line shows raw markdown), conceal (hide `**`/`_`/`` ` `` markers, reveal on cursor line), word-wrap with break-indent, spellcheck, list-marker continuation on Enter / `o`, and treesitter folding by heading. Images render inline via snacks.image. Mermaid code fences remain plain code; an explicit Markdown image query in the Snacks config disables diagram rendering.
 
 ## Plugins
 
@@ -171,6 +172,7 @@ Markdown buffers also enable: conceal (hide `**`/`_`/`` ` `` markers, reveal on 
 12. mini.pairs — auto-close brackets, quotes, and indent between pairs on enter
 13. mini.surround — add/change/delete surrounding pairs (quotes, brackets, etc.)
 14. flash.nvim — fast cursor jumping with labeled targets
+15. render-markdown.nvim — renders markdown tables with borders and aligned columns (tables only)
 
 ## External Dependencies
 

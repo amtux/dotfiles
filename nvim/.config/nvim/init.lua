@@ -18,6 +18,7 @@ local plugins = {
 	["mini.pairs"] = { url = "https://github.com/echasnovski/mini.pairs.git" },
 	["mini.surround"] = { url = "https://github.com/echasnovski/mini.surround.git" },
 	["flash.nvim"] = { url = "https://github.com/folke/flash.nvim.git" },
+	["render-markdown.nvim"] = { url = "https://github.com/MeanderingProgrammer/render-markdown.nvim.git" },
 }
 
 local function ensure_plugin(name, spec)
